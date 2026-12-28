@@ -5,7 +5,7 @@
 <title>隔日報到</title>
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f8f3eb" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1c1917" media="(prefers-color-scheme:dark)">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://script.google.com" crossorigin><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="隔日報到"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -337,6 +337,7 @@ const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'nu
 const plus=(d,n)=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
 const wd=d=>'日一二三四五六'[new Date(d+'T00:00:00Z').getUTCDay()];
 const md=d=>+d.slice(5,7)+'/'+ +d.slice(8);
+const month=(m,n)=>{const k=+m.slice(0,4)*12+ +m.slice(5)-1+n;return Math.floor(k/12)+'-'+String(k%12+1).padStart(2,'0')};
 const cutoff=d=>Date.parse(plus(d,-1)+'T22:00:00+08:00');
 /* ---- default settings; 接龍格式照 LINE WORKS 群組，設定裡可以改 ---- */
 const DEF={titles:{A:'台一A組隔日報到：{日期}（{星期}）',B:'台一B組隔日報到：{日期} 週{星期}',C:'台一C組隔日報到：{日期} 週{星期}'},who:'{姓名}：{班別}',line:'{時間} {類型} {狀況}{備註}',empty:'',subs:['報未註','芭樂','已註冊','講座','試聽'],shiftList:['早班','中班','中晚班','晚班','休假','展場'],marks:{'有接':'OK','沒接':'＊＊','還沒打':'＊＊'}};
@@ -348,10 +349,33 @@ let code=store.get('code')||'';
 const live=async(op,a)=>{let r;try{r=JSON.parse(await(await fetch('https://script.google.com/macros/s/AKfycbyux-6IND4ypbFOCeyvoSGv2hQHxmiaFGHIL775W5RXmKIc-GBXz6Kvvkjg59hO6pJt2g/exec',{method:'POST',credentials:'omit',body:JSON.stringify({op,code,...a})})).text())}catch{throw new Error('連線失敗，請再試一次')}if(r.error)throw Object.assign(new Error(r.error),{auth:r.auth});return r};
 const call=live;
 /* ---- state ---- */
-let S={roster:{A:[],B:[],C:[]},...DEF,entries:[],cal:[],alias:{},month:{},shifts:{},manual:{},none:{},bookError:'',duty:null,book:{},bookM:'',bookL:[],holds:[],tally:null},bday='',brange='day',date=plus(today(),1),filter='all',range='day',view=store.get('view')==='cal'?'cal':'list',home=store.get('home'),peek='',picking='',pickG='',who=store.get('who'),last='',draft=null,seq=0;
+let S={roster:{A:[],B:[],C:[]},...DEF,entries:[],cal:[],alias:{},month:{},shifts:{},manual:{},none:{},bookError:'',duty:null,book:{},bookM:'',bookL:[],holds:[],wait:false,tally:null},bday='',brange='day',date=plus(today(),1),filter='all',range='day',view=store.get('view')==='cal'?'cal':'list',home=store.get('home'),peek='',picking='',pickG='',who=store.get('who'),last='',draft=null,seq=0;
 const by=(l,f)=>l.filter(f),of=t=>e=>e.type===t;
 const sorted=l=>[...l].sort((a,b)=>a.time.localeCompare(b.time)||a.created-b.created);
 const people=(g,s=S)=>[...new Set([...(s.roster[g]||[]),...s.entries.filter(e=>e.group===g).map(e=>e.person)])];
+/* R 是伺服器一次給的全部；S 是照現在看的日期從 R 算出來的，所以換日期、換月不用等 */
+let R=null,fresh=0;const asked={};
+const seen=m=>!!R&&(m>=R.from||m===R.dm),seenB=m=>!!R&&(m>=R.from||m===R.bm);
+function derive(){
+  if(!R)return;const d=date,m=d.slice(0,7),b=bd(),bm=b.slice(0,7),td=today(),ti=e=>TYPES.indexOf(e.type),n={cal:[],month:{},entries:[],book:{},bookL:[],shifts:{},manual:{},none:{}};
+  for(const e of R.rows){
+    if(e.date.slice(0,7)===m){n.cal.push([e.date,e.time,e.group,e.person,e.type]);const c=n.month[e.group+'|'+e.person]??=[0,0,0,{}];c[ti(e)]++;if(e.sub)c[3][e.sub]=(c[3][e.sub]||0)+1;if(e.date===d)n.entries.push(e)}
+    if(e.booked.slice(0,7)===bm||e.booked===td)(n.book[e.booked+'|'+e.group+'|'+e.person]??=[0,0,0])[ti(e)]++;
+    if(e.booked===b)n.bookL.push(e)}
+  const D=R.duties[m],x=D?.days[+d.slice(8)]||{who:{},noon:'',night:''};
+  for(const g of G)for(const p of R.roster[g]){const h=x.who[(R.alias[p]||p).replace(/\s/g,'')];if(h)n.shifts[p]=h}
+  for(const [q,p,h,no] of R.days)if(q===d){if(h){n.manual[p]=true;n.shifts[p]=h}if(no)n.none[p]=true}
+  const {rows,days,duties,tallies,stale,hide,...base}=R;
+  S={...S,...base,...n,wait:!seen(m),bookM:seenB(bm)?bm:'',bookError:D?.error||'',duty:D?{who:Object.entries(x.who).filter(w=>!hide.includes(w[0])),noon:x.noon,night:x.night}:null,tally:tallies[d]==null?null:{total:tallies[d]}}}
+/* 伺服器給的新資料：班表之前拿過、這次沒給的就先留著 */
+function take(r){R={...r,duties:{...R?.duties,...r.duties}};fresh=Date.now();derive()}
+const patch=(id,f)=>{R={...R,rows:R.rows.map(e=>e.id===id?{...e,...f}:e)}},mine2=(d,p,k,v)=>{const l=R.days.filter(x=>!(x[0]===d&&x[1]===p)),o=[...(R.days.find(x=>x[0]===d&&x[1]===p)||[d,p,'',0])];o[k]=v;R={...R,days:o[2]||o[3]?[...l,o]:l}};
+const args=()=>({v:2,date,bday:bd()});
+/* 班表讀一次要好幾秒，所以先用記住的，舊了才在背景更新，不擋畫面 */
+async function books(l){for(const m of l||[]){if(Date.now()-(asked[m]||0)<12e4)continue;asked[m]=Date.now();
+  try{const r=await call('book',{month:m});if(!R)return;R={...R,duties:{...R.duties,...r.duties}};derive();redraw()}catch{}}}
+/* 有變才重畫，不然會打斷正在按的東西 */
+function redraw(){const k=JSON.stringify([date,bd(),S]);if(k!==last){last=k;draw()}}
 /* home：這台裝置選的組別（或 all 總覽），之後都以它為主；who：這台裝置是誰在用，新增報到預設算他的；peek：暫時看別組 */
 /* 約訪數看哪一天：空白就是今天，過了半夜會自己跟著換 */
 const bd=()=>bday||today();
@@ -361,7 +385,7 @@ const split=l=>{const s={};l.forEach(e=>{if(e.sub)s[e.sub]=(s[e.sub]||0)+1});ret
 async function load(quiet){
   const n=++seq;
   if(LIVE&&!code){$('boot').hidden=true;$('app').hidden=true;$('gate').hidden=false;return}
-  try{const r=await call('load',{date,bday:bd()});if(n!==seq)return;S={...S,...r};const k=JSON.stringify([date,bd(),r]);if(k!==last){last=k;draw()}$('boot').hidden=$('gate').hidden=true;$('app').hidden=false}
+  try{const r=await call('load',args());if(n!==seq)return;take(r);redraw();books(r.stale);$('boot').hidden=$('gate').hidden=true;$('app').hidden=false}
   catch(e){if(n!==seq)return;$('boot').hidden=true;if(e.auth){$('app').hidden=true;$('gate').hidden=false;if(code)$('gateErr').textContent=e.message;code=''}else if(!quiet){$('app').hidden=false;toast(e.message)}}
 }
 /* ---- copy text ---- */
@@ -452,7 +476,7 @@ function holdTap(e){
   const r=e.target.closest('[data-h]');if(!r)return !!e.target.closest('.row.h');const h=S.holds.find(x=>x.id===r.dataset.h);if(h){was=h.date;draft={...h,type:'續壓',time:'',sub:'',call:'',to:'',booked:''};showForm()}return true}
 async function holdDo(op,id,b){
   const h=S.holds.find(x=>x.id===id);if(!h)return;if(b)b.disabled=true;
-  try{await call(op,{id});await load(true);
+  try{await put2(op,{id});
     if(op==='holdUndo')toast(h.student+'：已復原');
     else toast(op==='holdDone'?h.student+'：已續壓，下次 '+md(plus(today(),7)):h.student+'：不用再壓了','復原',()=>holdDo('holdUndo',id))}
   catch(x){if(b)b.disabled=false;toast(x.message);load(true)}
@@ -471,7 +495,7 @@ function drawCal(){
   $('agenda').innerHTML='<div class="head"><div><h2>'+md(date)+' 週'+wd(date)+'</h2><p class="num">'+(filter==='all'?'三組':filter+' 組')+'到位 '+(c[0]+c[1])+'，通路 '+c[0]+'、班務 '+c[1]+(c[2]?'，TF '+c[2]:'')+'</p></div></div>'+
     (off.length||out.length?'<p class="off">'+esc([off.length?'休假：'+off.join('、'):'',out.length?'展場：'+out.join('、'):''].filter(Boolean).join('　'))+'</p>':'')+
     (hs.length?'<div class="rows">'+hs.map(h=>holdRow(h,1)).join('')+'</div>':'')+
-    (l.length?'<div class="rows">'+(filter==='all'?G.map(g=>{const m=l.filter(e=>e.group===g);return m.length?'<p class="off" style="font-weight:600">'+g+' 組</p>'+m.map(e=>rowHtml(e,1)).join(''):''}).join(''):l.map(e=>rowHtml(e,1)).join(''))+'</div>':'<p class="none">這天還沒有報到</p>');
+    (l.length?'<div class="rows">'+(filter==='all'?G.map(g=>{const m=l.filter(e=>e.group===g);return m.length?'<p class="off" style="font-weight:600">'+g+' 組</p>'+m.map(e=>rowHtml(e,1)).join(''):''}).join(''):l.map(e=>rowHtml(e,1)).join(''))+'</div>':'<p class="none">'+(S.wait?'讀取中…':'這天還沒有報到')+'</p>');
 }
 function drawPick(){
   const one=!picking&&!known()||picking==='group',g=pickG||home,arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>';
@@ -628,13 +652,13 @@ function showForm(){
     const miss=[['type','類型'],['date','日期'],['time','時間'],['student','學員姓名'],['group','組別'],['person','誰約的']].filter(m=>draft.type!=='無'||!['time','student'].includes(m[0])).filter(m=>!hold()||m[0]!=='time').filter(m=>!String(draft[m[0]]).trim());
     if(miss.length){$('ferr').textContent='還沒選：'+miss.map(m=>m[1]).join('、');return}
     if(draft.type==='無'){const {date:d,person,group}=draft;if(d===date&&S.entries.some(e=>e.group===group&&e.person===person)){$('ferr').textContent=nm(person)+' 這天已經有報到了，不能填「無」';return}
-busy(b0,1);try{await call('none',{date:d,person,on:true});if(draft===mine)closeSheet();if(d===date){S={...S,none:{...S.none,[person]:true}};last='';draw();quietIn(person)}seq++;sync();saved(nm(person)+' '+md(d)+' 沒有報到',d,group)}catch(e){oops(e)}return}
+busy(b0,1);try{await call('none',{date:d,person,on:true});if(draft===mine)closeSheet();seq++;mine2(d,person,3,1);derive();last='';draw();if(d===date)quietIn(person);sync();saved(nm(person)+' '+md(d)+' 沒有報到',d,group)}catch(e){oops(e)}return}
     const ph=draft.phone.replace(/[^\d+]/g,'');if(ph&&!/^(\+?\d{9,15})$/.test(ph)){$('ferr').textContent='電話號碼看起來不完整';return}
-    if(hold()){const {id,date:d,group,person,note}=draft;busy(b0,1);$('ferr').textContent='';try{await call('hold',{entry:{id,date:d,group,person,student:draft.student.trim(),phone:ph,note:note.trim()}});if(draft===mine)closeSheet();await load(true);saved(id?'已更新':'已記下，'+md(d)+' 提醒續壓',d,group)}catch(e){oops(e)}return}
+    if(hold()){const {id,date:d,group,person,note}=draft;busy(b0,1);$('ferr').textContent='';try{await put2('hold',{entry:{id,date:d,group,person,student:draft.student.trim(),phone:ph,note:note.trim()}});if(draft===mine)closeSheet();saved(id?'已更新':'已記下，'+md(d)+' 提醒續壓',d,group)}catch(e){oops(e)}return}
     if(draft.booked>today()){$('ferr').textContent='約到的日期不能比今天晚';return}
     const entry={...draft,phone:ph,student:draft.student.trim(),to:draft.to.trim(),note:draft.note.trim()};busy(b0,1);$('ferr').textContent='';
     try{const r=await call('save',{entry});
-      if(entry.id){if(draft===mine)closeSheet();await load(true);saved(entry.date===was?'已更新':entry.date!==date?'已改到 '+md(entry.date):'已更新',entry.date,entry.group);return}
+      if(entry.id){if(draft===mine)closeSheet();seq++;const {id,group,person,time,type,student,phone,to,note,booked:bk,call:cl}=entry,z={date:entry.date,time,group,person,type,student,phone,to,note,call:cl,sub:type==='班務'?entry.sub:''};if(bk)z.booked=bk;patch(id,z);mine2(z.date,person,3,0);derive();last='';draw();sync();saved(entry.date===was?'已更新':entry.date!==date?'已改到 '+md(entry.date):'已更新',entry.date,entry.group);return}
       if(draft===mine)await tick(b0);if(draft===mine)closeSheet();celebrate({...entry,id:r.id||'new',call:entry.call||'還沒打',booked:entry.booked||today(),created:Date.now()})}
     catch(e){oops(e)}};
 }
@@ -655,17 +679,11 @@ function roll(el,a,b){
   mv(x,[{transform:'none',opacity:1},{transform:'translateY(-90%)',opacity:0}],{fill:'both',delay:LAG});const m=mv(y,[{transform:'translateY(90%)',opacity:0},{transform:'none',opacity:1}],{delay:LAG});
   const end=()=>{if(el.firstChild===x.parentNode)el.textContent=b};m?m.onfinish=end:end()}
 /* 晚一點再跟伺服器對一次；中間又按了別的，就等最後一次 */
-let st;function sync(){clearTimeout(st);st=setTimeout(()=>load(true),950)}
+let st;function sync(ms=950){clearTimeout(st);st=setTimeout(()=>load(true),ms)}
 const NUMS=()=>['#sum','#outN b','#inN b','#tfN b','#tdN'].map(q=>document.querySelector(q));
 const per=(g,p)=>[...document.querySelectorAll('.card[data-g="'+g+'"] [data-s]')].find(x=>x.dataset.s===p)?.closest('.per').querySelector('.cnt b');
 /* 先放進畫面上的資料，動畫跑完再跟伺服器對一次 */
-function local(e){
-  const k=e.group+'|'+e.person,t=TYPES.indexOf(e.type),add=(m,q)=>{const v=[...(m[q]||[0,0,0,{}])];v[t]++;if(e.sub&&v[3])v[3]={...v[3],[e.sub]:(v[3][e.sub]||0)+1};return{...m,[q]:v}},n={};
-  if(e.date===date){n.entries=[...S.entries,e];n.none={...S.none};delete n.none[e.person]}
-  if(e.date.slice(0,7)===date.slice(0,7)){n.month=add(S.month,k);n.cal=[...S.cal,[e.date,e.time,e.group,e.person,e.type]]}
-  if(e.booked===bd())n.bookL=[...S.bookL,e];
-  if(e.booked===today()||e.booked.slice(0,7)===S.bookM)n.book=add(S.book,e.booked+'|'+k);
-  S={...S,...n}}
+function local(e){R={...R,rows:[...R.rows,e]};mine2(e.date,e.person,3,0);derive()}
 function celebrate(e){
   const old=NUMS().map(x=>x.textContent),op=per(e.group,e.person)?.textContent||'';
   seq++;local(e);last='';draw();sync();
@@ -692,15 +710,17 @@ function saved(msg,d,g,leaf){d===date?toast(msg):toast(msg,'去看',()=>{if(!bos
 /* 前一天提醒：按一下就記，再按一次同一個就取消 */
 async function mark(id,v,root){
   const e=S.entries.find(x=>x.id===id);if(!e)return;const old=e.call,now=old===v?'還沒打':v;
-  const put=c=>{S={...S,entries:S.entries.map(x=>x.id===id?{...x,call:c}:x)};last='';draw();$(root).querySelector('[data-c="'+CSS.escape(id)+'"][data-v="'+v+'"]')?.focus({preventScroll:true})};
+  const put=c=>{patch(id,{call:c});derive();last='';draw();$(root).querySelector('[data-c="'+CSS.escape(id)+'"][data-v="'+v+'"]')?.focus({preventScroll:true})};
   seq++;clearTimeout(st);put(now);
   try{await call('call',{id,v:now});seq++;sync();toast(now==='還沒打'?e.student+'：已取消，改回還沒打':e.student+'：'+now+'，接龍會寫 '+S.marks[now])}catch(x){put(old);toast(x.message)}
 }
+/* 存完伺服器會把最新的一起帶回來，少跑一趟 */
+async function put2(op,a){const r=await call(op,{...a,view:args()});seq++;take(r.view);last='';draw()}
 function shift(p){
   openSheet(nm(p)+'，'+md(date)+' 的班別','<div class="chips">'+press(S.shiftList,S.shifts[p]||'','h')+(S.manual[p]?'<button type="button" data-h="">改回照班表</button>':'')+'</div><p class="demo">班別自動從出勤班表來。這裡改的只影響這個網站，不會動到班表。</p>','');
   $('dbody').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=date;closeSheet();act('shift',{date:d,person:p,shift:b.dataset.h})};
 }
-async function act(op,a){try{await call(op,a);await load(true)}catch(e){toast(e.message)}}
+async function act(op,a){try{await put2(op,a)}catch(e){toast(e.message)}}
 /* ---- settings ---- */
 function settings(){
   const j=l=>(l||[]).join('、'),inp=(id,label,v)=>'<div class="f"><label for="'+id+'">'+label+'</label><input id="'+id+'" autocomplete="off" value="'+esc(v)+'"></div>';
@@ -716,11 +736,13 @@ function settings(){
   let show='B';const pv=ev=>{const m=/^[rt]([ABC])$/.exec(ev?.target.id||'');if(m)show=m[1];$('pv').textContent=relay(show,{...S,...read()})};pv();
   $('dbody').onclick=null;$('dbody').oninput=pv;
   $('dfoot').onclick=async ev=>{if(ev.target.id!=='sok')return;ev.target.disabled=true;
-    try{await call('settings',{admin:LIVE?$('ac').value.trim():'',settings:read()});closeSheet();await load(true);toast('設定已儲存')}
+    try{await put2('settings',{admin:LIVE?$('ac').value.trim():'',settings:read()});closeSheet();toast('設定已儲存')}
     catch(e){ev.target.disabled=false;$('ferr').textContent=e.message}};
 }
 /* ---- events ---- */
-const go=d=>{if(d!==date){date=d;S={...S,entries:S.cal.length?[]:S.entries,shifts:{},none:{},manual:{},bookError:'',duty:null}}draw();load()};
+/* 換日期：資料都在手上，馬上換；太久沒更新才在背景問一次 */
+const show=()=>{derive();last='';draw();const ok=seen(date.slice(0,7))&&seenB(bd().slice(0,7))&&R.duties[date.slice(0,7)];if(!ok)load();else if(Date.now()-fresh>2e4)sync(400)};
+const go=d=>{date=d;show()};
 $('days').onclick=e=>{const d=e.target.dataset.d;if(d)go(d)};$('prev').onclick=()=>go(plus(date,-1));$('next').onclick=()=>go(plus(date,1));
 $('filter').onclick=e=>{const g=e.target.dataset.g;if(g){filter=g;draw()}};
 const ask=v=>{picking=v;draw();scrollTo(0,0)};$('me').onclick=()=>{pickG='';ask('group')};$('pickBack').onclick=()=>{pickG='';ask('')};$('pickUp').onclick=()=>ask('group');
@@ -736,8 +758,8 @@ $('mPrev').onclick=()=>toMonth(-1);$('mNext').onclick=()=>toMonth(1);$('toNow').
 $('hold').onclick=$('holdN').onclick=holdTap;
 $('agenda').onclick=$('cards').onclick=e=>{if(e.target.closest('.row.h')){holdTap(e);return}const t=e.target.closest('.tel');if(t){if(!LIVE){e.preventDefault();toast('示範版不會真的撥出 '+t.dataset.tel)}return}if(e.target.closest('.cp'))return;const b=e.target.closest('button:not(.tm),[data-e]');if(!b)return;if(b.dataset.c){mark(b.dataset.c,b.dataset.v,e.currentTarget.id);return}if(b.dataset.copy)copy(relay(b.dataset.copy),b);else if('s' in b.dataset)shift(b.dataset.s);else if(b.dataset.undo)act('none',{date,person:b.dataset.undo,on:false}).then(()=>toast('已拿掉「無」'));else if(b.dataset.new)form(null,{group:b.dataset.ng,person:b.dataset.new});else{const x=S.entries.find(v=>v.id===b.dataset.e);if(x)form(x)}};
 $('copyDay').onclick=e=>copy(dayText(),e.currentTarget);$('copyNight').onclick=e=>copy(remindText(),e.currentTarget);$('copyFinal').onclick=e=>copy(finalText(),e.currentTarget);$('copyTally').onclick=e=>copy(tallyText(),e.currentTarget);$('range').onclick=e=>{const r=e.target.dataset.r;if(r){range=r;draw()}};
-const bgo=n=>{const d=plus(bd(),n),t=today();if(d>t)return;bday=d===t?'':d;brange='day';draw();load(true)};$('bPrev').onclick=()=>bgo(-1);$('bNext').onclick=()=>bgo(1);
-$('bRange').onclick=e=>{const r=e.target.dataset.r;if(r){brange=r;draw()}};$('tdl').onclick=()=>{bday='';brange='day';draw();if(S.bookM!==today().slice(0,7)||!S.bookL.every(e=>e.booked===today()))load(true);$('bookS').scrollIntoView({block:'start',behavior:calm.matches?'auto':'smooth'})};
+const bgo=n=>{const d=plus(bd(),n),t=today();if(d>t)return;bday=d===t?'':d;brange='day';show()};$('bPrev').onclick=()=>bgo(-1);$('bNext').onclick=()=>bgo(1);
+$('bRange').onclick=e=>{const r=e.target.dataset.r;if(r){brange=r;draw()}};$('tdl').onclick=()=>{bday='';brange='day';show();$('bookS').scrollIntoView({block:'start',behavior:calm.matches?'auto':'smooth'})};
 $('bookB').onclick=e=>{if(e.target.closest('.cp'))return;const b=e.target.closest('button:not(.blt),[data-e]');if(!b)return;const d=b.dataset;if(d.e){const x=S.bookL.find(v=>v.id===d.e);if(x)form(x)}else if(d.m){bopen[d.m]='all';draw()}else if(d.k){bopen[d.k]=b.getAttribute('aria-expanded')==='true'?'':'all';draw();$('bookB').querySelector('[data-k="'+CSS.escape(d.k)+'"]')?.focus({preventScroll:true})}};
 /* 拖著選字的時候不搶著複製 */
 const cpGo=async x=>{const p=x.classList.contains('ph1');if(await copy(x.dataset.cp))toast('已複製'+(p?'電話 ':'姓名 ')+x.dataset.cp)};
