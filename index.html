@@ -103,10 +103,12 @@ h2{font-size:1.375rem;line-height:1.25;font-weight:700;letter-spacing:-.015em}
 .ph.z .cnt{color:var(--sub);font-size:.9375rem}
 .row{display:flex;align-items:center;padding-right:14px}
 .main{flex:1;display:grid;grid-template-columns:50px 1fr;gap:12px;align-items:center;text-align:left;min-height:64px;padding:8px 4px 8px 18px}
-.main:active{transform:none;opacity:.55}
+.main,.bl{cursor:pointer}.main:active:not(:has(.cp:active)),.bl:active:not(:has(.cp:active)){opacity:.55}.tm:active,.blt:active{transform:none}
+.cp{cursor:copy;-webkit-user-select:text;user-select:text;border-radius:7px;padding:1px 5px;margin:0 -5px;transition:background-color .15s ease-out}.cp:active{background:var(--fill2)}@media(hover:hover){.cp:hover{background:var(--fill2)}}
+.inf{display:flex;flex-direction:column;align-items:flex-start}.inf .cp{max-width:calc(100% + 10px)}.ph1{font-size:.9375rem;font-weight:500;line-height:1.45;white-space:nowrap}
 .row time{font-weight:700}
 .row span{display:block}
-.tm{display:grid!important;justify-items:start;gap:3px}
+.tm{display:grid!important;justify-items:start;gap:3px;text-align:left;min-height:44px;align-content:center}
 .row .who{font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .row .what{font-size:.875rem;color:var(--sub);line-height:1.4;overflow-wrap:anywhere}
 .bkon{white-space:nowrap;display:inline-block!important}
@@ -182,8 +184,8 @@ button.pr{width:100%;padding-top:8px;border-top:1px solid var(--line);font-size:
 .pr .days1{grid-column:1/-1;text-align:left;font-size:.875rem;color:var(--sub);margin:-6px 0 9px;display:flex;align-items:center;gap:4px}
 .days1 svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}[aria-expanded=true] .days1 svg{transform:rotate(180deg)}
 .bls{padding-bottom:10px;display:grid;gap:6px}
-.bl{width:100%;min-height:46px;display:grid;grid-template-columns:auto auto auto 1fr;gap:10px;align-items:center;text-align:left;font-size:.9375rem;background:var(--fill);border-radius:14px;padding:0 12px}.bl:active{transform:none;opacity:.6}
-.bl b{font-weight:700;font-size:inherit;white-space:nowrap;min-width:5.3em}.bl span:last-child{overflow-wrap:anywhere;font-weight:600}
+.bl{min-height:46px;display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;font-size:.9375rem;background:var(--fill);border-radius:14px;padding:6px 12px}.blt{display:flex;align-items:center;gap:10px;min-height:32px;text-align:left}.bln{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;min-height:32px}.bln .who{font-weight:600;overflow-wrap:anywhere}
+.bl b{font-weight:700;font-size:inherit;white-space:nowrap;min-width:5.3em}
 .blm{min-height:44px;color:var(--blue);font-weight:600;font-size:.9375rem;text-align:left}.bl0{color:var(--sub);font-size:.9375rem;padding:0 0 12px}
 #nightT{display:block;padding:18px 20px;background:var(--card);font-size:1rem;line-height:1.6;max-width:640px;border-radius:24px}
 /* 新增 */
@@ -225,6 +227,8 @@ textarea{resize:vertical;line-height:1.5}
 .by{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 16px;border-radius:14px;background:var(--soft);text-align:left}.by span{color:var(--sub);font-size:.9375rem}.by b{font-weight:700;flex:1;overflow-wrap:anywhere}.by i{font-style:normal;color:var(--blue);font-weight:600;font-size:.9375rem}
 .err{color:var(--red);font-size:.9375rem;font-weight:600;min-height:0}
 pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.9375rem;background:var(--fill);border-radius:14px;padding:14px 16px;-webkit-user-select:text;user-select:text}
+.got{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.got label{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:14px;padding-left:12px}.got label:focus-within{outline:3px solid color-mix(in srgb,var(--btn) 60%,transparent);outline-offset:1px}.got span{flex:none;color:var(--sub);font-size:.875rem;font-weight:500}.got input{background:none;box-shadow:none;outline:0;padding:0 8px 0 0;min-height:44px;font-weight:600}
+@media(max-width:420px){.got{grid-template-columns:1fr}}
 /* 提示 */
 .toast{position:fixed;z-index:9;left:50%;bottom:calc(94px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px) scale(.96);opacity:0;pointer-events:none;background:#292522;color:#fff;border-radius:24px;padding:0 20px;min-height:48px;display:flex;align-items:center;gap:12px;font-size:.9375rem;font-weight:600;transition:opacity .2s,transform .35s cubic-bezier(.22,1,.36,1);white-space:nowrap;box-shadow:0 10px 32px rgba(41,30,24,.32)}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
@@ -295,7 +299,7 @@ pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:
   <section class="month" data-in="cal" hidden><h1 id="monT"></h1><button class="pill" id="toNow">今天</button><button class="icon" id="mPrev" aria-label="上個月"><svg viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></svg></button><button class="icon" id="mNext" aria-label="下個月"><svg viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></svg></button></section>
   <div class="seg filter" id="filter" role="group" aria-label="組別"></div>
   <div class="peek" id="peekBar" hidden><span id="peekT"></span><button class="pill" id="peekX"></button></div>
-  <p class="hint">提醒完按「有接」或「沒接」，再按可取消。</p>
+  <p class="hint">提醒完按「有接」或「沒接」，再按可取消。按姓名或電話會複製，按時間可以修改。</p>
   <p class="err" id="bookErr" style="margin-bottom:12px" hidden></p>
   <section class="cards" id="cards" data-f="all" data-in="list"></section>
   <div class="after" data-in="list"><button class="pill" id="copyDay">複製誰有報到、誰沒有</button></div>
@@ -325,7 +329,7 @@ const wd=d=>'日一二三四五六'[new Date(d+'T00:00:00Z').getUTCDay()];
 const md=d=>+d.slice(5,7)+'/'+ +d.slice(8);
 const cutoff=d=>Date.parse(plus(d,-1)+'T22:00:00+08:00');
 /* ---- default settings; 接龍格式照 LINE WORKS 群組，設定裡可以改 ---- */
-const DEF={titles:{A:'台一A組隔日報到：{日期}（{星期}）',B:'台一B組隔日報到：{日期} 週{星期}',C:'台一C組隔日報到：{日期} 週{星期}'},who:'{姓名}：{班別}',line:'{時間} {類型} {狀況}{備註}',empty:'',subs:['報未註','芭樂','已註冊'],shiftList:['早班','中班','中晚班','晚班','休假','展場'],marks:{'有接':'OK','沒接':'＊＊','還沒打':'＊＊'}};
+const DEF={titles:{A:'台一A組隔日報到：{日期}（{星期}）',B:'台一B組隔日報到：{日期} 週{星期}',C:'台一C組隔日報到：{日期} 週{星期}'},who:'{姓名}：{班別}',line:'{時間} {類型} {狀況}{備註}',empty:'',subs:['報未註','芭樂','已註冊','講座','試聽'],shiftList:['早班','中班','中晚班','晚班','休假','展場'],marks:{'有接':'OK','沒接':'＊＊','還沒打':'＊＊'}};
 const TYPES=['通路','班務','TF'],TC={'通路':'o','班務':'i',TF:'t'};
 const CALLS=['還沒打','有接','沒接'];
 /* ---- data ---- */
@@ -399,20 +403,23 @@ function drawBook(){
       const row='<span>'+esc(nm(p))+'</span><span class="split" aria-hidden="true">'+(x?'<i style="width:'+x/max*100+'%;background:var(--out)"></i>':'')+(y?'<i style="width:'+y/max*100+'%;background:var(--in)"></i>':'')+'</span><span class="'+(x?'out':'o0')+'">'+x+'</span><span class="'+(y?'in':'o0')+'">'+y+'</span><span class="'+(z?'tf':'o0')+'">'+z+'</span><b>'+(x+y)+'</b>';
       if(!l.length)return '<div class="pr'+(x+y+z?'':' z')+'">'+row+'</div>'+(own&&day&&S.bookM===d.slice(0,7)?'<p class="bl0">'+(d===t?'今天還沒有約到的，新增報到後會出現在這裡。':'這天沒有約到的。')+'</p>':'');
       return '<button type="button" class="pr" data-k="'+esc(k)+'" aria-expanded="'+!!st+'">'+row+'<span class="days1">'+(st?'收起':Object.entries(per).map(q=>md(q[0])+' 週'+wd(q[0])+' '+q[1]+' 個').join('、'))+V+'</span></button>'+
-        (st?'<div class="bls">'+l.slice(0,n).map(e=>'<button type="button" class="bl" data-e="'+esc(e.id)+'"><b>'+md(e.date)+' 週'+wd(e.date)+'</b><span>'+esc(e.time)+'</span><span class="tag '+TC[e.type]+'">'+esc(e.type)+'</span><span>'+esc(e.student)+'</span></button>').join('')+(n<l.length?'<button type="button" class="blm" data-m="'+esc(k)+'">再看 '+(l.length-n)+' 個</button>':'')+'</div>':'')}).join('')+'</div>').join('');
+        (st?'<div class="bls">'+l.slice(0,n).map(e=>'<div class="bl" data-e="'+esc(e.id)+'"><button type="button" class="blt" aria-label="'+esc(md(e.date)+' '+e.time+' '+e.type+' '+e.student)+'，修改"><b>'+md(e.date)+' 週'+wd(e.date)+'</b><span>'+esc(e.time)+'</span><span class="tag '+TC[e.type]+'">'+esc(e.type)+'</span></button><span class="bln">'+cps(e)+'</span></div>').join('')+(n<l.length?'<button type="button" class="blm" data-m="'+esc(k)+'">再看 '+(l.length-n)+' 個</button>':'')+'</div>':'')}).join('')+'</div>').join('');
   const w=who.p&&!boss()&&!peek?[who.p]:null,k=Object.entries(S.book).filter(([k])=>k.startsWith(t)&&(w?k.slice(11)===who.g+'|'+who.p:VG().includes(k[11]))).reduce((a,[,v])=>a.map((x,i)=>x+v[i]),[0,0,0]);
   $('tdl').innerHTML='<span>'+(w?'你':boss()?'三組':(peek||home)+' 組')+'今天約了</span><i>'+DOWN+'</i><b class="num"><span id="tdN">'+(k[0]+k[1])+'</span><small>個'+(k[2]?'，TF '+k[2]:'')+'</small></b>';
 }
 async function copy(t,btn){
   let ok=false;
   try{await navigator.clipboard.writeText(t);ok=true}catch{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0;font-size:16px';document.body.append(a);a.select();a.setSelectionRange(0,t.length);try{ok=document.execCommand('copy')}catch{}a.remove()}
-  if(!ok){openSheet('長按下面的字來複製','<pre>'+esc(t)+'</pre>','','完成');return}
+  if(!ok){openSheet('長按下面的字來複製','<pre>'+esc(t)+'</pre>','','完成');return false}
   if(btn){btn.dataset.w??=btn.textContent;btn.textContent='已複製';btn.classList.add('ok');clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=btn.dataset.w;btn.classList.remove('ok')},1600)}
-}
+  return true}
 /* ---- draw ---- */
 const PHONE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.8 9 3.3l2 4.6-2 1.6c1 2.2 2.8 4 5 5.1l1.7-2 4.6 2-.5 2.5c-.2 1.5-1.4 2.6-2.9 2.5C10.3 19.2 4.700 13.600 4.200 6.700c-.1-1.500.9-2.700 2.400-2.900Z"/></svg>';
+/* 姓名、電話是真的文字：用滑鼠選得起來，按一下就複製 */
+const cp=(v,k)=>v?'<span class="cp '+k+(k==='ph1'?' num':'')+'" role="button" tabindex="0" data-cp="'+esc(v)+'" aria-label="複製'+(k==='ph1'?'電話':'姓名')+' '+esc(v)+'">'+esc(v)+'</span>':'';
+const cps=e=>cp(e.student,'who')+cp(e.phone,'ph1');
 const rowHtml=(e,by_)=>{const sub=[by_&&nm(e.person)+' 約',e.sub,e.note,toT(e.to)].filter(Boolean).join('，');
-  return '<div class="row"><button class="main" data-e="'+esc(e.id)+'"><span class="tm"><time class="num">'+esc(e.time)+'</time><span class="tag '+TC[e.type]+'">'+esc(e.type)+'</span></span><span><span class="who">'+esc(e.student)+'</span>'+'<span class="what">'+(sub?esc(sub)+'　':'')+'<span class="bkon num">'+md(e.booked)+' 約的</span></span>'+(e.created>cutoff(e.date)?'<span class="what late">10 點後加的</span>':'')+'</span></button>'+
+  return '<div class="row"><div class="main" data-e="'+esc(e.id)+'"><button type="button" class="tm" aria-label="'+esc(e.time+' '+e.type+' '+e.student)+'，修改"><time class="num">'+esc(e.time)+'</time><span class="tag '+TC[e.type]+'">'+esc(e.type)+'</span></button><div class="inf">'+cps(e)+'<span class="what">'+(sub?esc(sub)+'　':'')+'<span class="bkon num">'+md(e.booked)+' 約的</span></span>'+(e.created>cutoff(e.date)?'<span class="what late">10 點後加的</span>':'')+'</div></div>'+
   '<div class="mk" role="group" aria-label="'+esc(e.student)+'前一天提醒">'+(e.phone?'<a class="tel" target="_top" href="tel:'+esc(e.phone.replace(/[^\d+]/g,''))+'" data-tel="'+esc(e.phone)+'" aria-label="打給'+esc(e.student)+'">'+PHONE+'</a>':'')+
   [['有接','y'],['沒接','n']].map(k=>'<button class="'+k[1]+'" data-c="'+esc(e.id)+'" data-v="'+k[0]+'" aria-pressed="'+(e.call===k[0])+'"><span>'+k[0]+'</span></button>').join('')+'</div></div>'};
 function drawCal(){
@@ -515,6 +522,19 @@ $('dlg').addEventListener('cancel',e=>{e.preventDefault();closeSheet()});$('clos
 const press=(l,v,attr,f=x=>x)=>l.map(x=>'<button type="button" data-'+attr+'="'+esc(x)+'" aria-pressed="'+(x===v)+'">'+esc(f(x))+'</button>').join('');
 const TIMES=Array.from({length:23},(_,i)=>String(10+(i>>1)).padStart(2,'0')+(i%2?':30':':00'));
 let was='';
+/* 從一整段字分出姓名和電話：EIP 複製出來有 Tab、多的空白和「手機」這種欄位字。分不出姓名就留空白，不亂猜 */
+const LABEL=/(?:(?:學員|學生|客戶|聯絡人?)?(?:姓名|名字|名稱)|(?:行動|聯絡|連絡|住家|住宅|公司)?(?:電話|手機)(?:號碼)?|行動(?!\S*[\u4e00-\u9fff]{3})|市話|\b(?:mobile|phone|tel|cell|name)\b\.?)\s*[:：]?/gi,JUNK=/^(?:[男女]|先生|小姐|\d{1,3}\s*歲|通路|班務|TF|複製|編輯|修改|[\s\-–—_.,，、;；:：|/\\*＊#+()（）<>]+)$/i;
+function pick2(raw){
+  let t=String(raw||'').normalize('NFKC').replace(/[\u200b-\u200f\ufeff]/g,'').replace(/[\u00a0\u3000]/g,' ');const mob=[],tel=[];
+  const S='[\\s\\-.()]?',grab=(re,to)=>{t=t.replace(re,m=>{let d=m.replace(/(?:#|分機|ext)[^]*$/i,'').replace(/\D/g,'').replace(/^886/,'').replace(/^0*/,'0');if(!to.includes(d))to.push(d);return'\t'})};
+  t=t.replace(/[\u4e00-\u9fff]*信箱\s*:?/g,'\t').replace(/\S+@\S+/g,'\t');
+  grab(new RegExp('(?<!\\d)(?:\\(?\\+?886\\)?[\\s\\-.]*(?:\\(0\\)|0)?|0)?9(?:'+S+'\\d){8}(?!\\d)','g'),mob);
+  grab(/(?<!\d)(?:\(?\+?886\)?[\s\-.]*(?:\(0\)|0)?|\(?0)[2-8]\)?(?:[\s\-.()]?\d){7,8}(?!\d)(?:\s*(?:#|分機|ext\.?)\s*\d+)?/gi,tel);
+  t=t.replace(LABEL,'\t').replace(/(?<![A-Za-z(\d])\+?\d[\d\-/.:]{2,}/g,'\t');
+  let l=[...new Set(t.split(/[\t\r\n,;|、，；]+| {2,}/).map(x=>x.replace(/^[\s\-–—:.*#/]+|[\s\-–—:.*#/]+$/g,'').replace(/(?<=[\u4e00-\u9fff]) (?=[\u4e00-\u9fff])/g,'')).filter(x=>x&&!JUNK.test(x)))];
+  /* 中文名後面分開放的英文名或括號，還是同一個人 */
+  if(l.length===2&&/^[\u4e00-\u9fff]{2,4}$/.test(l[0])&&/^\(?[A-Za-z][A-Za-z .'-]*\)?$/.test(l[1]))l=[l[0]+' '+l[1]];
+  const all=[...mob,...tel];return{name:l.length===1?l[0].slice(0,30):'',phone:all[0]||'',more:all.slice(1),many:l.length>1}}
 function form(e,to){
   was=e?e.date:'';
   /* 預設算在自己身上；從別人的「還沒填」點進來就算那個人 */
@@ -527,7 +547,7 @@ function showForm(){
    '<button type="button" class="by" id="fby"><span>誰約的</span><b></b><i>更改</i></button><div class="f" id="fgw"><span>組別</span><div class="seg" id="fg"></div></div><div class="f" id="fpw"><span>誰約的</span><div class="chips" id="fp"></div></div>'+
    '<div class="f"><span>類型</span><div class="kind" id="fk"></div></div><div class="f" id="fuw"><span>班務細項（可以不選）</span><div class="chips" id="fu"></div></div>'+
    '<div class="f"><div class="two"><div class="f"><label for="fd">日期</label><input id="fd" type="date"></div><div class="f" id="ftw"><label for="ft">時間</label><input id="ft" type="time"></div></div><div class="times chips" id="fts"></div></div>'+
-   '<div class="two" id="fsw"><div class="f"><label for="fs">學員姓名</label><input id="fs" autocomplete="off" maxlength="30"></div><div class="f"><label for="fe">電話</label><input id="fe" type="tel" inputmode="tel" autocomplete="off" maxlength="20"></div></div>'+
+   '<div class="f" id="fsw"><label for="fx">學員姓名和電話</label><input id="fx" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="從 EIP 整段貼上，或直接打"><div class="got" id="fgot" hidden><label><span>姓名</span><input id="fs" autocomplete="off" maxlength="30"></label><label><span>電話</span><input id="fe" type="tel" inputmode="tel" autocomplete="off" maxlength="20"></label></div><small id="fxn" role="status" hidden></small></div>'+
    '<div class="two" id="fnw"><div class="f"><label for="fo">指定</label><input id="fo" autocomplete="off" maxlength="20" placeholder="名字，可不填"></div><div class="f"><label for="fn">備註</label><input id="fn" autocomplete="off" maxlength="60" placeholder="例如：線上"></div></div>'+
    '<button type="button" class="by" id="fbt"><span>哪天約到的</span><b class="num"></b><i>更改</i></button><div class="f" id="fbw"><label for="fb">哪天約到的</label><input id="fb" type="date"><small>補填以前約的才要改。</small></div>'+(ed?'<div class="f"><span>前一天提醒</span><div class="chips" id="fm"></div></div>':''),
    '<p class="err" id="ferr" role="alert"></p><button class="go" id="fok">'+(ed?'儲存':'加入報到')+'</button>'+(ed?'<button class="del" id="fdel">刪除這筆</button>':''));
@@ -552,7 +572,15 @@ function showForm(){
     else if(d.p)draft.person=d.p;else if(d.k){draft.type=d.k;if(d.k!=='班務')draft.sub=''}else if(d.u)draft.sub=draft.sub===d.u?'':d.u;else if(d.m)draft.call=d.m;else if(d.t){draft.time=d.t;$('ft').value=d.t}else return;
     $('ferr').textContent='';const sl=$('fts').scrollLeft;pick();$('fts').scrollLeft=sl;
     const attr=Object.keys(d)[0];$('dbody').querySelector('[data-'+attr+'="'+CSS.escape(d[attr])+'"]')?.focus({preventScroll:true})};
-  $('dbody').oninput=ev=>{const k={fo:'to',fs:'student',fe:'phone',fd:'date',ft:'time',fn:'note',fb:'booked'}[ev.target.id];if(!k)return;draft[k]=ev.target.value;$('ferr').textContent='';
+  const say2=r=>{$('fgot').hidden=!($('fx').value.trim()||draft.student||draft.phone);const m=r&&(r.many?'有好幾段字，分不出哪個是姓名，請在上面補。':r.more.length?'還有另一支 '+r.more[0]+'，沒有用到。':r.phone&&!r.name?'沒抓到姓名，請在上面補。':'');$('fxn').hidden=!m;$('fxn').textContent=m||''};
+  const both=()=>[draft.student,draft.phone].filter(Boolean).join(' '),take=v=>{const r=pick2(v);draft.student=$('fs').value=r.name;draft.phone=$('fe').value=r.phone;say2(r);$('ferr').textContent='';return r};
+  $('fx').value=both();say2();
+  /* 貼上的時候自己處理：輸入框會把換行吃掉，Tab 也看不到 */
+  $('fsw').onpaste=ev=>{const x=ev.target,raw=ev.clipboardData?.getData('text/plain')||'';if(!raw)return;const r=pick2(raw);if(x.id!=='fx'&&!(r.name&&r.phone))return;
+    ev.preventDefault();const f=$('fx');if(x.id!=='fx')f.value='';
+    if(!f.value||(f.selectionStart===0&&f.selectionEnd===f.value.length)){f.value=raw.replace(/\s*[\t\r\n]\s*/g,'  ').trim();take(raw);if(!r.many&&(r.name||r.phone))f.value=both()}
+    else{f.setRangeText('  '+raw.replace(/\s*[\t\r\n]\s*/g,'  ').trim()+'  ',f.selectionStart,f.selectionEnd,'end');const q=take(f.value);if(!q.many&&(q.name||q.phone))f.value=both()}};
+  $('dbody').oninput=ev=>{if(ev.target.id==='fx'){take(ev.target.value);return}const k={fo:'to',fs:'student',fe:'phone',fd:'date',ft:'time',fn:'note',fb:'booked'}[ev.target.id];if(!k)return;draft[k]=ev.target.value;$('ferr').textContent='';if(k==='student'||k==='phone'){$('fx').value=both();say2()}
     if(k==='time'||k==='date'){const sl=$('fts').scrollLeft;pick();$('fts').scrollLeft=sl}};
   $('dfoot').onclick=async ev=>{const id=ev.target.id;
     if(id==='fdel'){const g=draft.id;closeSheet();await act('gone',{id:g,gone:true});toast('已刪除','復原',()=>act('gone',{id:g,gone:false}));return}
@@ -665,11 +693,15 @@ $('view').onclick=e=>{const v=e.target.dataset.v;if(v){view=v;store.set('view',v
 $('dd').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=b.dataset.d;go(d);$('dd').querySelector('[data-d="'+d+'"]')?.focus({preventScroll:true})};
 const toMonth=n=>{const y=+date.slice(0,4),m=+date.slice(5,7)-1+n,d=new Date(Date.UTC(y,m,1)).toISOString().slice(0,10),t=today();go(d.slice(0,7)===t.slice(0,7)?t:d)};
 $('mPrev').onclick=()=>toMonth(-1);$('mNext').onclick=()=>toMonth(1);$('toNow').onclick=()=>go(today());
-$('agenda').onclick=$('cards').onclick=e=>{const t=e.target.closest('.tel');if(t){if(!LIVE){e.preventDefault();toast('示範版不會真的撥出 '+t.dataset.tel)}return}const b=e.target.closest('button');if(!b)return;if(b.dataset.c){mark(b.dataset.c,b.dataset.v,e.currentTarget.id);return}if(b.dataset.copy)copy(relay(b.dataset.copy),b);else if('s' in b.dataset)shift(b.dataset.s);else if(b.dataset.undo)act('none',{date,person:b.dataset.undo,on:false}).then(()=>toast('已拿掉「無」'));else if(b.dataset.new)form(null,{group:b.dataset.ng,person:b.dataset.new});else{const x=S.entries.find(v=>v.id===b.dataset.e);if(x)form(x)}};
+$('agenda').onclick=$('cards').onclick=e=>{const t=e.target.closest('.tel');if(t){if(!LIVE){e.preventDefault();toast('示範版不會真的撥出 '+t.dataset.tel)}return}if(e.target.closest('.cp'))return;const b=e.target.closest('button:not(.tm),[data-e]');if(!b)return;if(b.dataset.c){mark(b.dataset.c,b.dataset.v,e.currentTarget.id);return}if(b.dataset.copy)copy(relay(b.dataset.copy),b);else if('s' in b.dataset)shift(b.dataset.s);else if(b.dataset.undo)act('none',{date,person:b.dataset.undo,on:false}).then(()=>toast('已拿掉「無」'));else if(b.dataset.new)form(null,{group:b.dataset.ng,person:b.dataset.new});else{const x=S.entries.find(v=>v.id===b.dataset.e);if(x)form(x)}};
 $('copyDay').onclick=e=>copy(dayText(),e.currentTarget);$('copyNight').onclick=e=>copy(remindText(),e.currentTarget);$('copyFinal').onclick=e=>copy(finalText(),e.currentTarget);$('copyTally').onclick=e=>copy(tallyText(),e.currentTarget);$('range').onclick=e=>{const r=e.target.dataset.r;if(r){range=r;draw()}};
 const bgo=n=>{const d=plus(bd(),n),t=today();if(d>t)return;bday=d===t?'':d;brange='day';draw();load(true)};$('bPrev').onclick=()=>bgo(-1);$('bNext').onclick=()=>bgo(1);
 $('bRange').onclick=e=>{const r=e.target.dataset.r;if(r){brange=r;draw()}};$('tdl').onclick=()=>{bday='';brange='day';draw();if(S.bookM!==today().slice(0,7)||!S.bookL.every(e=>e.booked===today()))load(true);$('bookS').scrollIntoView({block:'start',behavior:calm.matches?'auto':'smooth'})};
-$('bookB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.e){const x=S.bookL.find(v=>v.id===d.e);if(x)form(x)}else if(d.m){bopen[d.m]='all';draw()}else if(d.k){bopen[d.k]=b.getAttribute('aria-expanded')==='true'?'':'all';draw();$('bookB').querySelector('[data-k="'+CSS.escape(d.k)+'"]')?.focus({preventScroll:true})}};
+$('bookB').onclick=e=>{if(e.target.closest('.cp'))return;const b=e.target.closest('button:not(.blt),[data-e]');if(!b)return;const d=b.dataset;if(d.e){const x=S.bookL.find(v=>v.id===d.e);if(x)form(x)}else if(d.m){bopen[d.m]='all';draw()}else if(d.k){bopen[d.k]=b.getAttribute('aria-expanded')==='true'?'':'all';draw();$('bookB').querySelector('[data-k="'+CSS.escape(d.k)+'"]')?.focus({preventScroll:true})}};
+/* 拖著選字的時候不搶著複製 */
+const cpGo=async x=>{const p=x.classList.contains('ph1');if(await copy(x.dataset.cp))toast('已複製'+(p?'電話 ':'姓名 ')+x.dataset.cp)};
+document.addEventListener('click',e=>{const x=e.target.closest('.cp');if(x&&!String(getSelection()))cpGo(x)});
+document.addEventListener('keydown',e=>{const x=(e.key==='Enter'||e.key===' ')&&e.target.closest?.('.cp');if(x){e.preventDefault();cpGo(x)}});
 $('copyBook').onclick=e=>copy(bookText(),e.currentTarget);
 $('add').onclick=()=>form();$('gear').onclick=settings;$('reload').onclick=async()=>{await load();toast('已更新')};
 $('duty').onclick=e=>{if(!e.target.closest('#dutyT'))return;store.set('duty2',store.get('duty2')===1?0:1);draw();$('dutyT').focus({preventScroll:true})};
