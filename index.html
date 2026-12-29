@@ -391,20 +391,21 @@ async function load(quiet){
 /* ---- copy text ---- */
 const fill=(t,m)=>t.replace(/\{([^{}]+)\}/g,(a,k)=>k in m?m[k]:a);
 const toT=t=>{t=String(t||'').trim().replace(/^(指定給|指定|指給|指)\s*/,'').replace(/\s*(指定|指)$/,'');return t?'指定'+t:''};/* 寫成「指定某某」；自己打了「指」也不會重複 */
+const tn=e=>e.type==='班務'&&e.sub==='講座'?'講座':e.type;/* 複製出去的文字：講座就寫講座，人數還是算在班務；server.gs 的 tn_ 要一樣 */
 const memo=e=>{const t=[e.note,toT(e.to)].filter(Boolean).join('，');return t?'('+t:''};/* 群組的寫法：只有前括號 */
 function relay(g,s=S){
   const base={'日期':md(date),'星期':wd(date),'組別':g+'組'};
-  return [fill(s.titles[g],base),...people(g,s).map(p=>[fill(s.who,{...base,'姓名':p,'班別':s.shifts[p]||''}),...sorted(s.entries.filter(e=>e.group===g&&e.person===p)).map(e=>fill(s.line,{'時間':e.time,'類型':e.type,'細項':e.sub||'','狀況':(s.marks[e.call]??''),'備註':memo(e)}).trimEnd()),...(s.shifts[p]!=='休假'&&!s.entries.some(e=>e.group===g&&e.person===p)?[s.empty||'無']:[])].join('\n'))].join('\n\n')}
+  return [fill(s.titles[g],base),...people(g,s).map(p=>[fill(s.who,{...base,'姓名':p,'班別':s.shifts[p]||''}),...sorted(s.entries.filter(e=>e.group===g&&e.person===p)).map(e=>fill(s.line,{'時間':e.time,'類型':tn(e),'細項':e.sub||'','狀況':(s.marks[e.call]??''),'備註':memo(e)}).trimEnd()),...(s.shifts[p]!=='休假'&&!s.entries.some(e=>e.group===g&&e.person===p)?[s.empty||'無']:[])].join('\n'))].join('\n\n')}
 /* 給群組訊息用：誰有報到、誰沒有，不含學員姓名和電話；server.gs 的 dayText_ 要一樣 */
 function dayText(){
   const [o,i,tf]=split(mineE());
-  return ['台一報到：'+md(date)+' 週'+wd(date),'到位 '+(o+i)+'（通路 '+o+'、班務 '+i+'）'+(tf?' TF '+tf:''),...VG().filter(g=>people(g).length).flatMap(g=>['',g+'組',...people(g).map(p=>{const l=sorted(S.entries.filter(e=>e.group===g&&e.person===p));return nm(p)+'：'+(l.length?l.map(e=>e.time+' '+e.type).join('、'):S.shifts[p]==='休假'?'休假':'無')})])].join('\n')}
+  return ['台一報到：'+md(date)+' 週'+wd(date),'到位 '+(o+i)+'（通路 '+o+'、班務 '+i+'）'+(tf?' TF '+tf:''),...VG().filter(g=>people(g).length).flatMap(g=>['',g+'組',...people(g).map(p=>{const l=sorted(S.entries.filter(e=>e.group===g&&e.person===p));return nm(p)+'：'+(l.length?l.map(e=>e.time+' '+tn(e)).join('、'):S.shifts[p]==='休假'?'休假':'無')})])].join('\n')}
 /* 晚上 8 點發群組的提醒：先寫誰要做事，再列報到。只寫業務、時間、類型；server.gs 的 remindText_ 要一樣 */
 function remindText(){
   const E=(g,p)=>sorted(S.entries.filter(e=>e.group===g&&e.person===p)),rest=p=>S.shifts[p]==='休假'?'（休假）':'',st=e=>e.call==='還沒打'?'還沒打':S.marks[e.call],[o,i,tf]=split(S.entries);
-  const todo=G.flatMap(g=>people(g).map(p=>[p,E(g,p).filter(e=>e.call==='還沒打')])).filter(x=>x[1].length).map(x=>nm(x[0])+'：'+x[1].map(e=>e.time+' '+e.type).join('、'));
+  const todo=G.flatMap(g=>people(g).map(p=>[p,E(g,p).filter(e=>e.call==='還沒打')])).filter(x=>x[1].length).map(x=>nm(x[0])+'：'+x[1].map(e=>e.time+' '+tn(e)).join('、'));
   return ['台一隔日報到提醒：'+md(date)+' 週'+wd(date),'','【還沒打提醒】',...(todo.length?[...todo,'打完到網站按「有接」或「沒接」']:['都打完了']),'','【目前報到】到位 '+(o+i)+'（通路 '+o+'、班務 '+i+'）'+(tf?' TF '+tf:''),
-    ...G.filter(g=>people(g).length).flatMap((g,n)=>[...(n?['']:[]),g+'組',...people(g).map(p=>{const l=E(g,p);return nm(p)+rest(p)+'：'+(l.length?l.map(e=>e.time+' '+e.type+' '+st(e)).join('、'):'無')})])].join('\n')}
+    ...G.filter(g=>people(g).length).flatMap((g,n)=>[...(n?['']:[]),g+'組',...people(g).map(p=>{const l=E(g,p);return nm(p)+rest(p)+'：'+(l.length?l.map(e=>e.time+' '+tn(e)+' '+st(e)).join('、'):'無')})])].join('\n')}
 const finalText=()=>G.filter(g=>people(g).length).map(g=>relay(g)).join('\n\n');
 const counts=(g,p)=>range==='day'?split(S.entries.filter(e=>e.group===g&&e.person===p)):S.month[g+'|'+p]||[0,0,0,{}];
 const board=g=>[...new Set([...people(g),...(range==='day'?[]:Object.keys(S.month).filter(k=>k[0]===g).map(k=>k.slice(2)))])];
