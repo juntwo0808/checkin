@@ -716,16 +716,16 @@ function showForm(){
     return got(d,t)+r.odd.join('')+(t?'':r.times.length>1?'有好幾個時間，請自己選。':'')};
   const say2=(r,w='')=>{$('fgot').hidden=!($('fx').value.trim()||draft.student||draft.phone);const m=(w?w+(!draft.student&&!draft.phone?'姓名和電話請在上面補。':''):'')+(r?r.many?'有好幾段字，分不出哪個是姓名，請在上面補。':r.more.length?'還有另一支 '+r.more[0]+'，沒有用到。':r.phone&&!r.name?'沒抓到姓名，請在上面補。':'':'');$('fxn').hidden=!m;$('fxn').textContent=m||''};
   const staff=[...new Set(Object.entries(S.alias).flat())];
-  const both=()=>[draft.student,draft.phone].filter(Boolean).join(' '),take=v=>{const r=pick2(v,staff),w=whenIn(r);
-    /* 只有日期時間、沒有姓名電話的那一段，不要把已經填好的姓名電話洗掉 */
-    if(!(w&&!r.name&&!r.phone&&!r.many)){draft.student=$('fs').value=r.name;draft.phone=$('fe').value=r.phone}
+  const both=()=>[draft.student,draft.phone].filter(Boolean).join(' '),take=(v,keep)=>{const r=pick2(v,staff),w=whenIn(r);
+    /* 貼上只有日期時間的那一段，不要把已經填好的姓名電話洗掉 */
+    if(!(keep&&w&&!r.name&&!r.phone&&!r.many)){draft.student=$('fs').value=r.name;draft.phone=$('fe').value=r.phone}
     say2(r,w);hint();$('ferr').textContent='';/*SMS*/smsForm();/*/SMS*/return{...r,w}};
   $('fx').value=both();say2();
   /* 貼上的時候自己處理：輸入框會把換行吃掉，Tab 也看不到 */
   $('fsw').onpaste=ev=>{const x=ev.target,raw=ev.clipboardData?.getData('text/plain')||'';if(!raw)return;const r=pick2(raw,staff),W=!hold()&&(r.dates.length||r.times.length);if(x.id!=='fx'&&!(r.name&&r.phone)&&!W)return;
     ev.preventDefault();const f=$('fx');if(x.id!=='fx')f.value='';
     /* 帶得出日期的一整段：框裡只留姓名和電話，其他的話不留、也不會存 */
-    if(W&&!r.many){if(r.name||r.phone){f.value=raw}take(raw);f.value=both();$('fgot').hidden=!f.value;return}
+    if(W&&!r.many){if(r.name||r.phone){f.value=raw}take(raw,1);f.value=both();$('fgot').hidden=!f.value;return}
     if(!f.value||(f.selectionStart===0&&f.selectionEnd===f.value.length)){f.value=raw.replace(/\s*[\t\r\n]\s*/g,'  ').trim();take(raw);if(!r.many&&(r.name||r.phone))f.value=both()}
     else{f.setRangeText('  '+raw.replace(/\s*[\t\r\n]\s*/g,'  ').trim()+'  ',f.selectionStart,f.selectionEnd,'end');const q=take(f.value);if(!q.many&&(q.name||q.phone))f.value=both()}};
   $('dbody').oninput=ev=>{if(ev.target.id==='fx'){take(ev.target.value);return}const k={fo:'to',fs:'student',fe:'phone',fd:'date',ft:'time',fn:'note',fb:'booked'}[ev.target.id];if(!k)return;draft[k]=ev.target.value;$('ferr').textContent='';if(k==='student'||k==='phone'){$('fx').value=both();say2();hint()/*SMS*/;smsForm()/*/SMS*/}
