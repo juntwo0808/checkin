@@ -344,7 +344,7 @@ html.pan{--sb:18px;overflow-x:scroll}html.pan::after{content:"";position:absolut
 html.pan::-webkit-scrollbar{width:14px;height:18px;background:var(--soft)}html.pan::-webkit-scrollbar-corner{background:var(--soft)}
 html.pan::-webkit-scrollbar-thumb{background:var(--pan);border:4px solid var(--soft);border-radius:9px}html.pan::-webkit-scrollbar-thumb:hover{background:var(--panh)}html.pan::-webkit-scrollbar-thumb:horizontal{background:var(--btn)}html.pan::-webkit-scrollbar-thumb:vertical{border-width:3px}
 .pan{--pan:#a98f80;--panh:#8a6f60}@media(prefers-color-scheme:dark){.pan{--pan:#8d7a6e;--panh:#b09c8f}}
-.pan .toast{left:max(220px,50% - var(--sx,0px))}@media(min-width:720px){.pan .panel{margin-left:calc(-280px - clamp(0px,var(--sx,0px),50vw - 300px))}}
+.pan .dock{transform:translateX(max(0px,var(--sx,0px) + 100px - 50vw))}.pan .toast{left:max(220px,50% - var(--sx,0px))}@media(min-width:720px){.pan .panel{margin-left:calc(-280px - clamp(0px,var(--sx,0px),50vw - 300px))}}
 @media(min-width:1100px){.cards:not(.one){grid-template-columns:repeat(3,1fr);gap:16px}.filter{display:none}.calview .filter{display:grid;max-width:none}}
 @media(max-width:1099px){.cards[data-f=A] .card:not([data-g=A]),.cards[data-f=B] .card:not([data-g=B]),.cards[data-f=C] .card:not([data-g=C]){display:none}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}button:active,.pk:hover{transform:none}.toast{transform:translate(-50%,0)}}
