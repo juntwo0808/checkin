@@ -558,10 +558,10 @@ const tone=p=>{const g=G.find(x=>(cur()[x]||[]).includes(p)),i=g?cur()[g].indexO
 const NOWD='9999-12-31',MISS='未到訪',tracks=()=>[...new Map([...(R?.missed||[]),...(R?.rows||[])].map(e=>[e.id,e])).values()].filter(e=>e.miss===MISS).map(e=>({...e,group:gAt(NOWD,e.person,e.group)})).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
 /* 每筆下面的一排按鈕 */
 const acts=(l,n)=>'<div class="ac">'+l.map(b=>'<button type="button"'+(b[3]?' class="y"':'')+' data-'+b[0]+'="'+esc(b[1])+'" aria-label="'+esc(b[4]||n+'，'+b[2])+'"><span>'+b[2]+'</span></button>').join('')+'</div>';
-/* 追蹤撥打只看自己小組（右上角選的人那一組）；三組總覽才看得到三組 */
-const tkOn=()=>boss()?filter:hg(NOWD);
+/* 追蹤撥打只看自己小組（右上角選的人那一組）；三組總覽，還有自己一個人一欄的那位（2027/1/1 他說要看大家的）看得到三組，自己的排最前面 */
+const tkG=()=>{if(boss())return filter==='all'?G:[filter];const g=hg(NOWD);return solo(g)&&(cur()[g]||[]).length===1?[g,...G.filter(x=>x!==g)]:[g]};
 function drawTrack(){
-  const all=tracks(),gs=boss()&&filter==='all'?G:[tkOn()],l=all.filter(e=>gs.includes(e.group)),row=e=>{const n=ago(e.date);
+  const all=tracks(),gs=tkG(),l=all.filter(e=>gs.includes(e.group)),row=e=>{const n=ago(e.date);
     const j=e.id===justMiss;
     return '<div class="tint '+tone(e.person)+' row'+(j?' just':'')+'"><div class="main"><button type="button" class="tm" data-go="'+e.date+'" aria-label="看 '+md(e.date)+' 那天"><time class="num">'+md(e.date)+'</time><span class="tag '+TC[e.type]+'">'+esc(e.type)+'</span></button><div class="inf">'+(j?'<span class="jt">剛加的</span>':'')+cps(e)+'<span class="what num">'+md(e.date)+' 週'+wd(e.date)+' '+esc(e.time)+' <span class="nw">沒來'+(n>0?'，過了 '+n+' 天':'')+'</span></span><span class="what">'+esc([nm(e.person)+' 約',e.site,e.sub,e.note].filter(Boolean).join('，'))+'</span></div></div>'+
     (e.phone?'<a class="tel" target="_top" href="tel:'+esc(e.phone.replace(/[^\d+]/g,''))+'" data-tel="'+esc(e.phone)+'" aria-label="打給'+esc(e.student)+'">'+PHONE+'</a>':'')+acts([['tb',e.id,'已約到',1],...(j?[['tc',e.id,'取消',0,'取消'+e.student+'的未到訪']]:[]),['td',e.id,'刪除',0,'從追蹤撥打刪除'+e.student]],e.student)+'</div>'};
@@ -570,13 +570,14 @@ function drawTrack(){
 }
 /* 按「未到訪」留在原地，可以一直按下一位；按鈕馬上變、上面「追蹤撥打」的數字馬上加，要看再按「去看」。標「剛加的」只到離開那頁為止 */
 let justMiss='';const missQ={};
-const missSet=(id,c)=>{R={...R,missed:(R.missed||[]).map(x=>x.id===id?{...x,miss:c}:x)};patch(id,{miss:c})};
-async function noShow(id,v,root){
-  const e=S.entries.find(x=>x.id===id)||tracks().find(x=>x.id===id);if(!e)return;const old=e.miss||'';if(root&&old==='已重約'){toast(e.student+'：已經重約了');return}
-  const now=v??(old===MISS?'':MISS),put=c=>{missSet(id,c);derive();last='';draw();if(root)$(root).querySelector('[data-nv="'+CSS.escape(id)+'"]')?.focus({preventScroll:true})};
+const missSet=(id,c,e)=>{const l=R.missed||[];R={...R,missed:e&&![...l,...R.rows].some(x=>x.id===id)?[...l,{...e,miss:c}]:l.map(x=>x.id===id?{...x,miss:c}:x)};patch(id,{miss:c})};
+/* had：上個月的刪掉後，同步完就不在手上了，按復原要靠它 */
+async function noShow(id,v,root,had){
+  const e=S.entries.find(x=>x.id===id)||tracks().find(x=>x.id===id)||had;if(!e)return;const old=e.miss||'';if(root&&old==='已重約'){toast(e.student+'：已經重約了');return}
+  const now=v??(old===MISS?'':MISS),put=c=>{missSet(id,c,had);derive();last='';draw();if(root)$(root).querySelector('[data-nv="'+CSS.escape(id)+'"]')?.focus({preventScroll:true})};
   seq++;clearTimeout(st);put(now);
-  if(now===MISS){const g=gAt(NOWD,e.person,e.group),me=boss()||g===hg(NOWD);toast(e.student+(root?'：已放進'+(me?'':gnow(g)+'的')+'追蹤撥打':'：放回追蹤撥打'),...(root&&me?['去看',()=>{setView('track');justMiss=id;draw();into($('tkL').querySelector('.just'),{block:'center'})}]:[]))}
-  else if(now)toast('已從追蹤撥打刪除','復原',()=>noShow(id,MISS));else toast(e.student+'：已取消未到訪');
+  if(now===MISS){const g=gAt(NOWD,e.person,e.group),me=boss()||tkG().includes(g);toast(e.student+(root?'：已放進'+(me?'':gnow(g)+'的')+'追蹤撥打':'：放回追蹤撥打'),...(root&&me?['去看',()=>{setView('track');justMiss=id;draw();into($('tkL').querySelector('.just'),{block:'center'})}]:[]))}
+  else if(now)toast('已從追蹤撥打刪除','復原',()=>noShow(id,MISS,'',e));else toast(e.student+'：已取消未到訪');
   const q=missQ[id]=(missQ[id]||Promise.resolve()).catch(()=>{}).then(()=>call('miss',{id,v:now}));
   try{await q;seq++;sync()}catch(x){if(missQ[id]===q)put(old);sync();toast('沒有存到：'+x.message)}}
 /* 報到直接刪除：畫面馬上拿掉，給「復原」；沒存到就放回來 */
@@ -710,7 +711,7 @@ function draw(){
   const ask=!!picking||!known()||!whoOK(),none=!G.some(g=>(S.roster[g]||[]).length);
   $('pick').hidden=!ask;$('main').hidden=ask;document.querySelector('.dock').hidden=ask;$('me').hidden=ask;
   if(ask){$('gear').hidden=!(none||boss());drawPick();return}
-  {const n=tracks().filter(e=>boss()?filter==='all'||e.group===filter:e.group===hg(NOWD)).length;$('tkN').hidden=!n;$('tkN').textContent=n}
+  {const n=tracks().filter(e=>tkG().includes(e.group)).length;$('tkN').hidden=!n;$('tkN').textContent=n}
   if(view==='steal'&&home!=='C')view='list';if(view!=='track')justMiss='';const all3=boss();if(!all3)filter=peek||hg();$('vSteal').hidden=home!=='C';$('view').classList.toggle('v4',home==='C');$('add').lastElementChild.textContent=view==='steal'?'新增偷名單':'新增報到';
   $('myTplS').textContent=who.p?nm(who.p)+'的稱呼、LINE ID 和每一封內容':'先選你是誰，就能改自己的';
   $('meT').textContent=all3?'三組總覽':who.p&&who.g===home?(solo(home)?'':gnow(home)+' ')+nm(who.p):gnow(home);$('me').setAttribute('aria-label','現在是'+$('meT').textContent+'，按一下換組或換人');
