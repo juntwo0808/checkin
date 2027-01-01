@@ -254,6 +254,10 @@ textarea{resize:vertical;line-height:1.5}
 .times{display:flex;flex-wrap:nowrap!important;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px -20px 0;padding:0 20px 2px}
 .times::-webkit-scrollbar{display:none}
 .times button{flex:none;padding:0 14px}
+@media(hover:hover) and (pointer:fine){.times{--l:0px;--r:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}.times.ml{--l:44px}.times.mr{--r:44px}.times.drag,.times.drag button{cursor:grabbing}}
+#ftw:not([hidden]){display:flex;flex-direction:column}.hm{flex:1;display:flex;align-items:center;min-height:50px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}.hm>b{flex:none;font-weight:600}
+.hm label{position:relative;flex:1;min-width:0;display:block;margin:0}.hm label::after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;margin-top:-6px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.hm select{width:100%;min-height:50px;border:0;border-radius:14px;background:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums;padding:0 22px 0 12px;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;cursor:pointer}.hm option{background:var(--card);color:var(--ink)}
 .by{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 16px;border-radius:14px;background:var(--soft);text-align:left}.by span{color:var(--sub);font-size:.9375rem}.by b{font-weight:700;flex:1;overflow-wrap:anywhere}.by i{font-style:normal;color:var(--blue);font-weight:600;font-size:.9375rem}
 .err{color:var(--red);font-size:.9375rem;font-weight:600;min-height:0}
 pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.9375rem;background:var(--fill);border-radius:14px;padding:14px 16px;-webkit-user-select:text;user-select:text}
@@ -764,6 +768,32 @@ $('dlg').addEventListener('cancel',e=>{e.preventDefault();closeSheet()});$('clos
 /* ---- entry form ---- */
 const press=(l,v,attr,f=x=>x)=>l.map(x=>'<button type="button" data-'+attr+'="'+esc(x)+'" aria-pressed="'+(x===v)+'">'+esc(f(x))+'</button>').join('');
 const TIMES=Array.from({length:23},(_,i)=>String(10+(i>>1)).padStart(2,'0')+(i%2?':30':':00'));
+/* 時間：24 小時制，分鐘每 10 分一格。以前存的、貼上的不是 10 的倍數（14:15）就照原樣多一個選項，不改掉 */
+const two2=n=>String(n).padStart(2,'0'),MINS=['00','10','20','30','40','50'],
+ setT=t=>{const [h='',m='']=(t||'').split(':'),o=(l,v,n)=>'<option value=""'+(v?'':' selected')+' hidden>'+n+'</option>'+l.map(x=>'<option'+(x===v?' selected':'')+'>'+x+'</option>').join('');$('ft').value=t||'';
+  $('fth').innerHTML=o(Array.from({length:24},(_,i)=>two2(i)),h,'時');$('ftm').innerHTML=o(m&&!MINS.includes(m)?[...MINS,m].sort():MINS,m,'分')},
+ getT=()=>{const h=$('fth').value;if(h&&!$('ftm').value)$('ftm').value='00';return $('ft').value=h?h+':'+$('ftm').value:''};
+/* 時間快選：滑鼠靠近右邊或左邊就自己捲過去，越靠邊越快；也可以按住拖、用滾輪。手指滑動維持瀏覽器原本的 */
+function glide(el){
+  let raf=0,x=null,last=0,pos=0,d=null,hush=null,eat=false;const Z=()=>Math.min(96,el.clientWidth*.24),max=()=>el.scrollWidth-el.clientWidth,stop=()=>{cancelAnimationFrame(raf);raf=0};
+  const edge=()=>{el.classList.toggle('ml',el.scrollLeft>2);el.classList.toggle('mr',el.scrollLeft<max()-2)};
+  const sp=()=>{if(x===null||d||hush)return 0;const b=el.getBoundingClientRect(),z=Z(),l=x-b.left,r=b.right-x,k=r<z?1-r/z:l<z?-(1-l/z):0;return k&&Math.sign(k)*(70+330*Math.min(1,Math.abs(k)))};
+  const run=t=>{const v=sp();if(!v){raf=0;return}if(!last)last=t;pos=Math.max(0,Math.min(max(),pos+v*Math.min(40,t-last)/1000));last=t;el.scrollLeft=pos;raf=(v>0?pos<max():pos>0)?requestAnimationFrame(run):0};
+  const go=()=>{if(!raf&&sp()){last=0;pos=el.scrollLeft;raf=requestAnimationFrame(run)}};
+  const coast=v=>{if(calm.matches||Math.abs(v)<60)return;let t0=0;pos=el.scrollLeft;const f=t=>{if(!t0)t0=t;const dt=Math.min(40,t-t0);t0=t;pos+=v*dt/1000;v*=Math.pow(.996,dt);el.scrollLeft=pos;raf=Math.abs(v)>20&&pos>0&&pos<max()?requestAnimationFrame(f):0};raf=requestAnimationFrame(f)};
+  const M=e=>e.pointerType==='mouse';
+  el.addEventListener('scroll',edge,{passive:true});
+  el.addEventListener('pointerdown',e=>{if(!M(e)||e.button)return;stop();eat=false;d={x:e.clientX,s:el.scrollLeft,on:false,p:[[e.timeStamp,e.clientX]]}});
+  el.addEventListener('pointermove',e=>{if(!M(e))return;x=e.clientX;
+    if(d){if(!(e.buttons&1)){d=null;return}const m=x-d.x;if(!d.on&&Math.abs(m)>5){d.on=true;el.setPointerCapture(e.pointerId);el.classList.add('drag')}if(d.on){el.scrollLeft=d.s-m;d.p.push([e.timeStamp,x]);if(d.p.length>6)d.p.shift()}return}
+    /* 剛按過或拖過：滑鼠真的再移動才繼續捲，不然選好的會跑掉 */
+    if(hush!==null&&Math.abs(x-hush)<10)return;hush=null;go()});
+  const up=e=>{if(!d)return;const q=d;d=null;hush=e.clientX;if(q.on){eat=true;setTimeout(()=>eat=false);el.classList.remove('drag');const a=q.p[0],b=q.p.at(-1);if(b[0]>a[0]&&e.timeStamp-b[0]<60)coast(-(b[1]-a[1])/(b[0]-a[0])*1000)}};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('pointerleave',e=>{if(M(e)&&!d){x=null;hush=null}});
+  el.addEventListener('click',e=>{if(eat){e.stopPropagation();e.preventDefault();eat=false}},true);
+  el.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;const v=e.deltaY*(e.deltaMode===1?16:1);if(v>0?el.scrollLeft>=max()-1:el.scrollLeft<=0)return;e.preventDefault();stop();hush=e.clientX;el.scrollLeft+=v},{passive:false});
+  edge()}
 let was='';
 /* 從一整段字分出姓名和電話：EIP 複製出來有 Tab、多的空白和「手機」這種欄位字。分不出姓名就留空白，不亂猜 */
 const LABEL=/(?:(?:學員|學生|客戶|聯絡人?)?(?:姓名|名字|名稱)|(?:行動|聯絡|連絡|住家|住宅|公司)?(?:電話|手機)(?:號碼)?|行動(?!\S*[\u4e00-\u9fff]{3})|市話|\b(?:mobile|phone|tel|cell|name)\b\.?)\s*[:：]?/gi,JUNK=/^(?:[男女]|先生|小姐|\d{1,3}\s*歲|通路|班務|TF|複製|編輯|修改|[\s\-–—_.,，、;；:：|/\\*＊#+()（）<>]+)$/i;
@@ -820,12 +850,12 @@ function showForm(){
   openSheet(ttl(),
    '<button type="button" class="by" id="fby"><span>誰約的</span><b></b><i>更改</i></button><div class="f" id="fgw"><span>組別</span><div class="seg" id="fg"></div></div><div class="f" id="fpw"><span>誰約的</span><div class="chips" id="fp"></div></div>'+
    '<div class="f"'+(ed&&hold()?' hidden':'')+'><span>類型</span><div class="kind'+(ed?' e':'')+'" id="fk"></div></div><div class="f" id="fuw"><span>班務細項（可以不選）</span><div class="chips" id="fu"></div></div>'+
-   '<div class="f"><div class="two"><div class="f"><label for="fd" id="fdl">日期</label><input id="fd" type="date"></div><div class="f" id="ftw"><label for="ft">時間</label><input id="ft" type="time"></div></div><small id="fhd" role="status" style="margin-top:10px" hidden></small><div class="times chips" id="fts"></div></div>'+
+   '<div class="f"><div class="two"><div class="f"><label for="fd" id="fdl">日期</label><input id="fd" type="date"></div><div class="f" id="ftw"><label for="fth">時間</label><input id="ft" type="hidden"><div class="hm"><label><select id="fth" aria-label="幾點"></select></label><b aria-hidden="true">:</b><label><select id="ftm" aria-label="幾分"></select></label></div></div></div><small id="fhd" role="status" style="margin-top:10px" hidden></small><div class="times chips" id="fts"></div></div>'+
    '<div class="f" id="fsw"><label for="fx">學員姓名和電話</label><input id="fx" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="整段貼上，日期時間也會帶入"><div class="got" id="fgot" hidden><label><span>姓名</span><input id="fs" autocomplete="off" maxlength="30"></label><label><span>電話</span><input id="fe" type="tel" inputmode="tel" autocomplete="off" maxlength="20"></label></div><small id="fxn" role="status" hidden></small><div class="chips" id="fxd" style="margin-top:8px" hidden></div></div>'+
    '<div class="two" id="fnw"><div class="f" id="fow"><label for="fo">指定</label><input id="fo" autocomplete="off" maxlength="20" placeholder="名字，可不填"></div><div class="f"><label for="fn">備註</label><input id="fn" autocomplete="off" maxlength="60" placeholder="例如：線上"></div></div><button type="button" class="by" id="flt"><span>報到地點</span><b></b><i>改外學院</i></button><div class="f" id="flw" hidden><span>報到地點</span><div class="chips" id="fl"></div></div>'+/*SMS*/smsBox+/*/SMS*/
    '<button type="button" class="by" id="fbt"><span>哪天約到的</span><b class="num"></b><i>更改</i></button><div class="f" id="fbw"><label for="fb">哪天約到的</label><input id="fb" type="date"><small>補填以前約的才要改。</small></div>'+(ed&&!hold()?'<div class="f"><span>前一天提醒</span><div class="chips" id="fm"></div></div>':''),
    '<p class="err" id="ferr" role="alert"></p><button class="go" id="fok">'+(ed?'儲存':'加入報到')+'</button>'+(ed?'<button class="del" id="fdel">刪除這筆</button>':''));
-  $('fd').value=draft.date;$('ft').value=draft.time;$('fn').value=draft.note;$('fo').value=draft.to;$('fs').value=draft.student;$('fe').value=draft.phone;$('fb').max=today();$('fb').value=draft.booked||today();
+  $('fd').value=draft.date;setT(draft.time);$('fn').value=draft.note;$('fo').value=draft.to;$('fs').value=draft.student;$('fe').value=draft.phone;$('fb').max=today();$('fb').value=draft.booked||today();
   /* 新增的時候先說會不會自動排續壓，跟伺服器的算法一樣 */
   const hint=()=>{const due=ed?'':autoDue(draft),h=due&&S.holds.find(h=>pend(h)&&sameS(h,draft));$('fhd').hidden=!due;$('fhd').textContent=!due?'':h?'這位已經有 '+md(h.date)+' 的續壓，不會重複排。':'報到超過 7 天，會自動排 '+md(due)+' 續壓。'};
   const pick=()=>{const on=draft.date||NOWD;
@@ -844,16 +874,16 @@ function showForm(){
   /* 已約到：貼上的框放最上面，姓名電話已經在裡面 */
   if(draft.from){$('fby').after($('fsw'));$('fsw').firstChild.textContent='日期時間貼在這裡，姓名電話已帶好'}
   /*SMS*/smsForm(1);/*/SMS*/pick();
-  const near=$('fts').querySelector('[aria-pressed=true]')||$('fts').querySelector('[data-t="14:00"]');$('fts').scrollLeft=near.offsetLeft-$('fts').offsetLeft-20;
+  const near=$('fts').querySelector('[aria-pressed=true]')||$('fts').querySelector('[data-t="14:00"]');$('fts').scrollLeft=near.offsetLeft-$('fts').offsetLeft-20;glide($('fts'));
   $('dbody').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
     if(b.id==='fbt'){bopen=true;pick();$('fb').focus({preventScroll:true});$('fbw').scrollIntoView({block:'nearest'});return}
     if(b.id==='flt'||'l' in d){if(b.id==='flt')lopen=true;else{draft.site=d.l;lopen=false}pick();(lopen?$('fl').querySelector('[aria-pressed=true]'):$('flt')).focus({preventScroll:true});if(lopen)$('flw').scrollIntoView({block:'nearest'});return}
     if(b.id==='fby'){quiet=false;pick();($('fp').querySelector('[aria-pressed=true]')||$('fp').querySelector('button'))?.focus({preventScroll:true});return}
     if(d.g){draft.group=d.g;if(!(ros(draft.date||NOWD)[d.g]||[]).includes(draft.person))draft.person=''}
-    else if(d.p)draft.person=d.p;else if(d.k){/* 續壓預設 7 天後；換回別的類型就還原 */if(d.k==='續壓'&&!hold()&&draft.date===draft.dd){draft.d0=draft.date;draft.date=plus(today(),7)}else if(d.k!=='續壓'&&draft.d0){if(draft.date===plus(today(),7))draft.date=draft.d0;draft.d0=''}$('fd').value=draft.date;draft.type=d.k;if(d.k!=='班務')draft.sub=''}else if(d.u)draft.sub=draft.sub===d.u?'':d.u;else if(d.m)draft.call=d.m;else if(d.t){draft.time=d.t;$('ft').value=d.t}else if(d.q){const [a,b]=d.q.split(' ');setWhen(a,b);$('fxd').hidden=true;$('fxn').hidden=false;$('fxn').textContent=got(a,b)}else return;
+    else if(d.p)draft.person=d.p;else if(d.k){/* 續壓預設 7 天後；換回別的類型就還原 */if(d.k==='續壓'&&!hold()&&draft.date===draft.dd){draft.d0=draft.date;draft.date=plus(today(),7)}else if(d.k!=='續壓'&&draft.d0){if(draft.date===plus(today(),7))draft.date=draft.d0;draft.d0=''}$('fd').value=draft.date;draft.type=d.k;if(d.k!=='班務')draft.sub=''}else if(d.u)draft.sub=draft.sub===d.u?'':d.u;else if(d.m)draft.call=d.m;else if(d.t){setT(draft.time=d.t)}else if(d.q){const [a,b]=d.q.split(' ');setWhen(a,b);$('fxd').hidden=true;$('fxn').hidden=false;$('fxn').textContent=got(a,b)}else return;
     $('ferr').textContent='';const sl=$('fts').scrollLeft;pick();$('fts').scrollLeft=sl;
     const attr=Object.keys(d)[0];$('dbody').querySelector('[data-'+attr+'="'+CSS.escape(d[attr])+'"]')?.focus({preventScroll:true})};
-  const got=(d,t)=>'已帶入 '+(d?md(d)+' 週'+wd(d):'')+(d&&t?' ':'')+(t||'')+'。',setWhen=(d,t)=>{if(d){draft.date=$('fd').value=d;draft.d0=''}if(t)draft.time=$('ft').value=t;$('ferr').textContent=''};
+  const got=(d,t)=>'已帶入 '+(d?md(d)+' 週'+wd(d):'')+(d&&t?' ':'')+(t||'')+'。',setWhen=(d,t)=>{if(d){draft.date=$('fd').value=d;draft.d0=''}if(t)setT(draft.time=t);$('ferr').textContent=''};
   let seen0='';
   /* 整段裡的日期和時間：只有一個就帶入，好幾個就列出來給人選，不自己挑 */
   const whenIn=r=>{if(hold())return'';const D=r.dates,k=JSON.stringify([D,r.times]);$('fxd').hidden=true;if(!D.length&&!r.times.length)return r.old.length?r.old[0]+' 已經過了，日期請自己選。':'';
@@ -877,7 +907,7 @@ function showForm(){
     if(W&&(!r.many||fixed())){if((r.name||r.phone)&&!fixed()){f.value=raw}take(raw,1);f.value=both();$('fgot').hidden=fixed()||!f.value;return}
     if(!f.value||(f.selectionStart===0&&f.selectionEnd===f.value.length)){f.value=raw.replace(/\s*[\t\r\n]\s*/g,'  ').trim();take(raw);if(!r.many&&(r.name||r.phone))f.value=both()}
     else{f.setRangeText('  '+raw.replace(/\s*[\t\r\n]\s*/g,'  ').trim()+'  ',f.selectionStart,f.selectionEnd,'end');const q=take(f.value);if(!q.many&&(q.name||q.phone))f.value=both()}};
-  $('dbody').oninput=ev=>{if(ev.target.id==='fx'){take(ev.target.value);return}const k={fo:'to',fs:'student',fe:'phone',fd:'date',ft:'time',fn:'note',fb:'booked'}[ev.target.id];if(!k)return;draft[k]=ev.target.value;$('ferr').textContent='';if(k==='student'||k==='phone'){$('fx').value=both();say2();hint()/*SMS*/;smsForm()/*/SMS*/}
+  $('dbody').oninput=ev=>{if(ev.target.id==='fx'){take(ev.target.value);return}const k={fo:'to',fs:'student',fe:'phone',fd:'date',fth:'time',ftm:'time',fn:'note',fb:'booked'}[ev.target.id];if(!k)return;draft[k]=k==='time'?getT():ev.target.value;$('ferr').textContent='';if(k==='student'||k==='phone'){$('fx').value=both();say2();hint()/*SMS*/;smsForm()/*/SMS*/}
     if(k==='time'||k==='date'||k==='booked'){const sl=$('fts').scrollLeft;pick();$('fts').scrollLeft=sl}};
   $('dfoot').onclick=async ev=>{const id=ev.target.id;
     if(id==='fdel'){const g=draft.id;if(hold()){closeSheet();await act('holdGone',{id:g,gone:true});toast('已刪除','復原',()=>act('holdGone',{id:g,gone:false}));return}closeSheet();const x=R.rows.find(y=>y.id===g);if(x)drop(x);return}
@@ -1078,7 +1108,7 @@ async function smsCopy(k,b){
 /* 表單還沒填完就按複製：不複製，說還差什麼，帶他到第一個要填的地方 */
 function smsLack(l,u,b){
   const o=['日期','時間','姓名',u.f].filter(x=>x&&l.includes(x)),sg=!o.length;$('ferr').textContent=sg?(ss.p?'先填稱呼和 LINE ID，才能複製':'先選誰約的，才能複製'):'還沒填'+o.join('、')+'，填好才能複製';
-  const el=sg?(ss.p?b.closest('.sm').querySelector('[data-sg]'):$('fp').querySelector('button')):$({'日期':'fd','時間':'ft','姓名':'fx'}[o[0]]||'smQ');if(!el)return;
+  const el=sg?(ss.p?b.closest('.sm').querySelector('[data-sg]'):$('fp').querySelector('button')):$({'日期':'fd','時間':'fth','姓名':'fx'}[o[0]]||'smQ');if(!el)return;
   el.focus({preventScroll:true});el.closest('.f,.need')?.scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'})}
 /* 新增和修改報到的表單裡也有一欄，內容跟著表單變；選的跟這筆報到一起存 */
 function smsForm(first){
